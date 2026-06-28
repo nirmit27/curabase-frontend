@@ -23,7 +23,7 @@ export default function Sidebar() {
       {/* Mobile Menu Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="lg:hidden fixed top-4 left-4 z-50 p-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 cursor-pointer"
+        className="lg:hidden fixed top-5 left-3 z-50 p-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 cursor-pointer"
       >
         {isOpen ? <X size={24} /> : <Menu size={24} />}
       </button>
@@ -31,14 +31,14 @@ export default function Sidebar() {
       {/* Backdrop for mobile */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black bg-opacity-50 lg:hidden z-30"
+          className="fixed inset-0 bg-slate-50 bg-opacity-50 lg:hidden z-30"
           onClick={() => setIsOpen(false)}
         />
       )}
 
       {/* Sidebar */}
       <aside
-        className={`fixed left-0 top-0 h-screen w-64 bg-white text-gray-900 shadow-lg z-40 transition-transform duration-300 lg:translate-x-0 ${
+        className={`rounded-l-none rounded-tr-none rounded-br-md fixed left-0 top-0 h-screen w-64 bg-white text-gray-900 shadow-lg z-40 transition-transform duration-300 lg:translate-x-0 ${
           isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -50,7 +50,7 @@ export default function Sidebar() {
             </span>
             PMS
           </h1>
-          <p className="text-gray-600 text-xs mt-1">Patient Management</p>  
+          <p className="text-gray-600 text-xs mt-1">Patient Management</p>
         </div>
 
         {/* Navigation Section */}

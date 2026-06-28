@@ -442,6 +442,58 @@ export default function Records() {
                 Refresh
               </button>
             </div>
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div className="mb-6 pb-4 border-b border-gray-200 flex items-center justify-between">
+                <div className="text-sm text-gray-600">
+                  Showing{" "}
+                  <span className="font-semibold">{startIndex + 1}</span> to{" "}
+                  <span className="font-semibold">
+                    {Math.min(endIndex, patients.length)}
+                  </span>{" "}
+                  of <span className="font-semibold">{patients.length}</span>{" "}
+                  records
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={handlePreviousPage}
+                    disabled={currentPage === 1}
+                    className="p-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                    title="Previous page"
+                  >
+                    <ChevronLeft className="w-4 h-4 text-gray-600" />
+                  </button>
+
+                  <div className="flex gap-1">
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                      (page) => (
+                        <button
+                          key={page}
+                          onClick={() => handlePageClick(page)}
+                          className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                            currentPage === page
+                              ? "bg-purple-500 text-white"
+                              : "border border-gray-300 text-gray-700 hover:bg-gray-50"
+                          }`}
+                        >
+                          {page}
+                        </button>
+                      ),
+                    )}
+                  </div>
+
+                  <button
+                    onClick={handleNextPage}
+                    disabled={currentPage === totalPages}
+                    className="p-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                    title="Next page"
+                  >
+                    <ChevronRight className="w-4 h-4 text-gray-600" />
+                  </button>
+                </div>
+              </div>
+            )}
             {loading ? (
               <div className="flex justify-center items-center py-12">
                 <Loader2 className="w-8 h-8 animate-spin text-purple-600" />
@@ -516,61 +568,6 @@ export default function Records() {
                     </div>
                   )}
                 </div>
-
-                {/* Pagination Controls */}
-                {totalPages > 1 && (
-                  <div className="mt-6 pt-4 border-t border-gray-200 flex items-center justify-between">
-                    <div className="text-sm text-gray-600">
-                      Showing{" "}
-                      <span className="font-semibold">{startIndex + 1}</span> to{" "}
-                      <span className="font-semibold">
-                        {Math.min(endIndex, patients.length)}
-                      </span>{" "}
-                      of{" "}
-                      <span className="font-semibold">{patients.length}</span>{" "}
-                      records
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={handlePreviousPage}
-                        disabled={currentPage === 1}
-                        className="p-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                        title="Previous page"
-                      >
-                        <ChevronLeft className="w-4 h-4 text-gray-600" />
-                      </button>
-
-                      <div className="flex gap-1">
-                        {Array.from(
-                          { length: totalPages },
-                          (_, i) => i + 1,
-                        ).map((page) => (
-                          <button
-                            key={page}
-                            onClick={() => handlePageClick(page)}
-                            className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
-                              currentPage === page
-                                ? "bg-purple-500 text-white"
-                                : "border border-gray-300 text-gray-700 hover:bg-gray-50"
-                            }`}
-                          >
-                            {page}
-                          </button>
-                        ))}
-                      </div>
-
-                      <button
-                        onClick={handleNextPage}
-                        disabled={currentPage === totalPages}
-                        className="p-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                        title="Next page"
-                      >
-                        <ChevronRight className="w-4 h-4 text-gray-600" />
-                      </button>
-                    </div>
-                  </div>
-                )}
               </>
             )}
           </div>
