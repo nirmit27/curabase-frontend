@@ -23,7 +23,7 @@ export default function UpdatePatient() {
 
   // Unified handler for all field changes
   const handleFieldChange = (key, value) => {
-    let updated = { ...formData, [key]: value };
+    let updated = { ...formData, [key]: value };  
 
     if (key === "height" || key === "weight" || key === "bmi") {
       const height = key === "height" ? value : updated.height;

@@ -75,7 +75,7 @@ export default function PatientModal({
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-700 bg-opacity-50 z-40 transition-opacity"
+        className="fixed inset-0 bg-slate-50 bg-opacity-50 z-40 transition-opacity"
         onClick={onClose}
       />
 

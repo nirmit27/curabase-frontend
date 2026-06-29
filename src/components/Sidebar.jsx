@@ -23,12 +23,16 @@ export default function Sidebar() {
       {/* Mobile Menu Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="lg:hidden fixed top-5 left-3 z-50 p-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 cursor-pointer"
+        className={`lg:hidden fixed top-4 z-50 p-2 rounded-md text-white cursor-pointer transition-all duration-300 ${
+          isOpen
+            ? "left-[12rem] bg-slate-700 hover:bg-slate-800"
+            : "left-3 bg-blue-500 hover:bg-blue-600"
+        }`}
       >
         {isOpen ? <X size={24} /> : <Menu size={24} />}
       </button>
 
-      {/* Backdrop for mobile */}
+      {/* Backdrop - Mobile view */}
       {isOpen && (
         <div
           className="fixed inset-0 bg-slate-50 bg-opacity-50 lg:hidden z-30"
@@ -38,16 +42,13 @@ export default function Sidebar() {
 
       {/* Sidebar */}
       <aside
-        className={`rounded-l-none rounded-tr-none rounded-br-md fixed left-0 top-0 h-screen w-64 bg-white text-gray-900 shadow-lg z-40 transition-transform duration-300 lg:translate-x-0 ${
+        className={`rounded-l-none rounded-tr-none rounded-br-md fixed left-0 top-0 bottom-0 w-64 bg-white text-gray-900 shadow-lg z-40 transition-transform duration-300 lg:translate-x-0 ${
           isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         {/* Logo */}
         <div className="p-6 border-gray-200">
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <span role="img" aria-label="hospital" className="text-2xl">
-              🏥
-            </span>
+          <h1 className="text-2xl font-bold">
             PMS
           </h1>
           <p className="text-gray-600 text-xs mt-1">Patient Management</p>

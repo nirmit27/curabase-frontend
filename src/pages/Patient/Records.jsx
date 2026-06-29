@@ -156,7 +156,7 @@ export default function Records() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col md:text-lg sm:text-sm">
       <Header title="Patient Records" />
 
       <div className="flex-1 p-6">
@@ -169,7 +169,7 @@ export default function Records() {
                 <div className="p-3 bg-blue-100 rounded-lg">
                   <Hash className="w-5 h-5 text-blue-500" />
                 </div>
-                <h2 className="text-lg font-semibold text-gray-800">
+                <h2 className="font-semibold text-gray-800">
                   Search by Patient ID
                 </h2>
               </div>
@@ -182,12 +182,12 @@ export default function Records() {
                     onChange={(e) => setPid(e.target.value)}
                     onKeyPress={(e) => e.key === "Enter" && fetchPatient()}
                     placeholder="Enter Patient ID"
-                    className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                    className="flex-1 px-4 py-1 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
                   />
                   <button
                     onClick={fetchPatient}
                     disabled={loadingID}
-                    className="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600 active:bg-blue-700 disabled:opacity-50 flex items-center gap-2 font-medium focus:outline-none transition-colors cursor-pointer"
+                    className="px-4 py-1 rounded-lg text-white text-sm bg-blue-500  hover:bg-blue-600 active:bg-blue-700 disabled:opacity-50 flex items-center gap-2 font-medium focus:outline-none transition-colors cursor-pointer"
                   >
                     {loadingID ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -208,7 +208,7 @@ export default function Records() {
                     ) : (
                       <div className="space-y-4">
                         <div className="flex justify-between items-start">
-                          <h3 className="font-bold text-lg text-gray-800">
+                          <h3 className="font-bold text-gray-800">
                             {result.name}
                           </h3>
                           <span
@@ -294,7 +294,7 @@ export default function Records() {
                 <div className="p-3 bg-green-100 rounded-lg">
                   <User className="w-5 h-5 text-green-500" />
                 </div>
-                <h2 className="text-lg font-semibold text-gray-800">
+                <h2 className="font-semibold text-gray-800">
                   Search by Patient Name
                 </h2>
               </div>
@@ -312,12 +312,12 @@ export default function Records() {
                         setTimeout(() => setShowSuggestions(false), 200)
                       }
                       placeholder="Enter Patient Name (e.g., John, Jo, Joh...)"
-                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
+                      className="flex-1 px-4 py-1 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
                     />
                     <button
                       onClick={fetchByName}
                       disabled={loadingName}
-                      className="bg-green-500 text-white px-6 py-2 rounded-lg hover:bg-green-600 active:bg-green-700 disabled:opacity-50 flex items-center gap-2 font-medium focus:outline-none transition-colors cursor-pointer"
+                      className="bg-green-500 px-4 py-1 rounded-lg text-white text-sm hover:bg-green-600 active:bg-green-700 disabled:opacity-50 flex items-center gap-2 font-medium focus:outline-none transition-colors cursor-pointer"
                     >
                       {loadingName ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -420,9 +420,7 @@ export default function Records() {
                   <Users className="w-5 h-5 text-purple-500" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-semibold text-gray-800">
-                    All Patients
-                  </h2>
+                  <h2 className="font-semibold text-gray-800">All Patients</h2>
                   <p className="text-sm text-gray-500">
                     {patients.length} total records
                   </p>
