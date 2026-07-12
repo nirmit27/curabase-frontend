@@ -151,7 +151,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto space-y-4">
           {/* Primary KPI */}
           <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-            <div className="bg-gradient-to-r from-blue-600 to-blue-500 px-8 py-4 text-white flex items-center justify-between">
+            <div className="bg-linear-to-r from-blue-600 to-blue-500 px-8 py-4 text-white flex items-center justify-between">
               <div>
                 <p className="text-sm font-semibold opacity-90">
                   Total Patients
@@ -382,7 +382,7 @@ export default function Home() {
                       key={idx}
                       className="px-6 py-4 flex items-start gap-4 hover:bg-gray-50 transition-colors"
                     >
-                      <div className={`p-2 ${bg} rounded-lg flex-shrink-0`}>
+                      <div className={`p-2 ${bg} rounded-lg shrink-0`}>
                         <Icon size={18} className={color} />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -399,7 +399,7 @@ export default function Home() {
                             activity.action_type.replace("_", " ").slice(1)}
                         </p>
                       </div>
-                      <span className="text-xs text-gray-400 flex-shrink-0">
+                      <span className="text-xs text-gray-400 shrink-0">
                         {formatTimeAgo(activity.timestamp)}
                       </span>
                     </div>

@@ -4,11 +4,43 @@ import axios from "axios";
 
 const BASE_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:8000";
 
+const getStoredAuth = () => {
+  if (typeof window === "undefined") return null;
+
+  try {
+    const raw = window.localStorage.getItem("pms_auth");
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
 export const api = axios.create({
   baseURL: BASE_URL,
 });
 
+api.interceptors.request.use((config) => {
+  const auth = getStoredAuth();
+  const token = auth?.token;
+
+  if (token) {
+    config.headers = config.headers || {};
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+
+  return config;
+});
+
 /* CRUD */
+
+// NOTE: Fetch the currently authenticated patient record
+export const fetchMyRecord = async () => {
+  const res = await api.get("/records/me");
+
+  console.log(res.data);
+
+  return res.data;
+};
 
 // Fetch all patient records
 export const fetchAllRecords = async () => {

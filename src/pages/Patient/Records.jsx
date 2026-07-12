@@ -503,7 +503,7 @@ export default function Records() {
                     paginatedPatients.map((patient) => (
                       <div
                         key={patient.pid}
-                        className="bg-gradient-to-r from-gray-50 to-gray-100 p-4 rounded-lg hover:shadow-md transition-all border-l-2 border-purple-400 hover:border-purple-600"
+                        className="bg-linear-to-r from-gray-50 to-gray-100 p-4 rounded-lg hover:shadow-md transition-all border-l-2 border-purple-400 hover:border-purple-600"
                       >
                         <div className="flex justify-between items-start mb-3">
                           <div>

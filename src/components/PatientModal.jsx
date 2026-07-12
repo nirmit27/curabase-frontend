@@ -1,13 +1,7 @@
 import React, { useState } from "react";
-import {
-  X,
-  Mail,
-  Copy,
-  Ruler,
-  MapPin,
-  Weight,
-  Calendar,
-} from "lucide-react";
+import { X, Mail, Copy, Ruler, MapPin, Weight, Calendar } from "lucide-react";
+
+import { getStoredAuth } from "../services/auth";
 
 export default function PatientModal({
   patient,
@@ -16,6 +10,10 @@ export default function PatientModal({
   onDischarge,
 }) {
   const [discharging, setDischarging] = useState(false);
+
+  // Only admin and doctor roles can discharge patients
+  const auth = getStoredAuth();
+  const canDischarge = ["admin", "doctor"].includes(auth?.user?.role);
 
   if (!isOpen || !patient) return null;
 
@@ -83,7 +81,7 @@ export default function PatientModal({
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div className="bg-white rounded-lg shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col">
           {/* Header */}
-          <div className="flex-shrink-0 bg-gradient-to-r from-blue-600 to-blue-500 px-6 py-4 text-white flex items-center justify-between">
+          <div className="shrink-0 bg-linear-to-r from-blue-600 to-blue-500 px-6 py-4 text-white flex items-center justify-between">
             <h2 className="text-xl font-bold">Patient Details</h2>
             <button
               onClick={onClose}
@@ -243,27 +241,27 @@ export default function PatientModal({
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* {patient.date_of_admission && ( */}
-                    <div className="bg-gray-50 p-4 rounded-lg">
-                      <p className="text-gray-600 text-xs font-semibold mb-1">
-                        Date of Admission
-                      </p>
-                      <p className="text-gray-800 font-semibold">
-                {formatDate(patient.date_of_admission)}
-                      </p>
-                      <p className="text-gray-500 text-xs">
-                        {formatTime(patient.date_of_admission)}
-                      </p>
-                    </div>
+                  <div className="bg-gray-50 p-4 rounded-lg">
+                    <p className="text-gray-600 text-xs font-semibold mb-1">
+                      Date of Admission
+                    </p>
+                    <p className="text-gray-800 font-semibold">
+                      {formatDate(patient.date_of_admission)}
+                    </p>
+                    <p className="text-gray-500 text-xs">
+                      {formatTime(patient.date_of_admission)}
+                    </p>
+                  </div>
                   {/* )} */}
                   {/* {patient.date_of_discharge && ( */}
-                    <div className="bg-gray-50 p-4 rounded-lg">
-                      <p className="text-gray-600 text-xs font-semibold mb-1">
-                        Date of Discharge
-                      </p>
-                      <p className="text-gray-800 font-semibold">
-                        {formatDate(patient.date_of_discharge)}
-                      </p>
-                    </div>
+                  <div className="bg-gray-50 p-4 rounded-lg">
+                    <p className="text-gray-600 text-xs font-semibold mb-1">
+                      Date of Discharge
+                    </p>
+                    <p className="text-gray-800 font-semibold">
+                      {formatDate(patient.date_of_discharge)}
+                    </p>
+                  </div>
                   {/* )} */}
                 </div>
               </div>
@@ -278,13 +276,15 @@ export default function PatientModal({
             >
               Close
             </button>
-            <button
-              onClick={handleDischarge}
-              disabled={discharging}
-              className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              {discharging ? "Discharging..." : "Discharge"}
-            </button>
+            {canDischarge ? (
+              <button
+                onClick={handleDischarge}
+                disabled={discharging}
+                className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                {discharging ? "Discharging..." : "Discharge"}
+              </button>
+            ) : null}
           </div>
         </div>
       </div>
