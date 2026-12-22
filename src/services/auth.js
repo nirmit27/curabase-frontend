@@ -1,78 +1,79 @@
-import { api } from "./api";
+import { api, setCsrfToken } from "./api";
 
-const AUTH_STORAGE_KEY = "pms_auth";
-
-export const getStoredAuth = () => {
-  if (typeof window === "undefined") return null;
-
-  try {
-    const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-};
-
-export const storeAuth = (authPayload) => {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authPayload));
-};
-
-export const clearStoredAuth = () => {
-  if (typeof window === "undefined") return;
-  window.localStorage.removeItem(AUTH_STORAGE_KEY);
-};
-
-export const getCurrentUser = async (tokenOverride) => {
-  const token = tokenOverride || getStoredAuth()?.token;
-
-  if (!token) {
-    throw new Error("No authentication token available.");
-  }
-
-  const response = await api.get("/auth/me", {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-
+export const getCurrentUser = async () => {
+  const response = await api.get("/auth/me");
   return response.data;
 };
 
 export const loginUser = async ({ email, password }) => {
-  // NOTE: Authentication is now done via email + password.
-  // The backend resolves the user from the supplied email and validates the password.
   const response = await api.post("/auth/login", { email, password });
-  const authPayload = {
-    token: response.data.access_token,
-    user: null,
-  };
-
-  storeAuth(authPayload);
-  const user = await getCurrentUser(authPayload.token);
-  authPayload.user = user;
-  storeAuth(authPayload);
-
-  return authPayload;
+  setCsrfToken(response.data.csrf_token);
+  return response.data.user;
 };
 
-export const getRoleHomePath = (role) => {
-  if (role === "patient") return "/my-record";
-  return "/";
-};
+export const getRoleHomePath = (role) =>
+  role === "patient" ? "/my-record" : "/";
 
 export const registerUser = async ({ username, email, password }) => {
-  // NOTE: Self-registration always creates a PATIENT account.
-  // Admin, doctor, and staff accounts must be provisioned by an admin
-  // (out of band) and cannot be self-registered for security reasons.
   await api.post("/auth/register", {
     username,
     email,
     password,
     role: "patient",
   });
-
   return loginUser({ email, password });
 };
 
-export const logoutUser = () => {
-  clearStoredAuth();
+export const changePassword = async ({ currentPassword, newPassword }) => {
+  await api.post("/auth/change-password", {
+    current_password: currentPassword,
+    new_password: newPassword,
+  });
+  return getCurrentUser();
+};
+
+export const listAdminUsers = async () => {
+  const response = await api.get("/admin/users");
+  return response.data;
+};
+
+export const createAdminUser = async (user) => {
+  const response = await api.post("/admin/users", user);
+  return response.data;
+};
+
+export const updateAdminUserRole = async (userId, role) => {
+  const response = await api.patch(`/admin/users/${encodeURIComponent(userId)}/role`, {
+    role,
+  });
+  return response.data;
+};
+
+export const updateAdminUserStatus = async (userId, isActive) => {
+  const response = await api.patch(
+    `/admin/users/${encodeURIComponent(userId)}/active`,
+    { is_active: isActive },
+  );
+  return response.data;
+};
+
+export const getRolePermissions = async () => {
+  const response = await api.get("/admin/roles/permissions");
+  return response.data;
+};
+
+export const saveRolePermissions = async (role, permissions) => {
+  const response = await api.put(
+    `/admin/roles/${encodeURIComponent(role)}/permissions`,
+    { permissions },
+  );
+  return response.data;
+};
+
+export const logoutUser = async () => {
+  try {
+    await api.post("/auth/logout");
+  } finally {
+    setCsrfToken(null);
+  }
 };

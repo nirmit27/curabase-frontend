@@ -22,7 +22,7 @@ export default function DashboardCard({
           <p className="text-gray-600 text-xs mt-1">{description}</p>
         </div>
         {Icon && (
-          <div className={`p-2 rounded-lg opacity-20`}>
+          <div className={`p-2 rounded-lg opacity-20 ${backgroundColor}`}>
             <Icon size={24} className={iconColor} />
           </div>
         )}

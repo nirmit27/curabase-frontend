@@ -1,7 +1,15 @@
-# Patient Management System 🏥
+# Curabase frontend
 
-### _Frontend_
+React/Vite dashboard for the patient record management service.
 
-> 🏗️ Under Construction
+Copy `.env.example` to `.env` and configure `VITE_BACKEND_URL` to the backend
+origin before building. The API
+must allow the exact frontend origin and credentials. Cross-site deployments
+also require HTTPS and matching secure-cookie configuration on the backend.
 
----
+```powershell
+npm ci
+npm run lint
+npm run build
+npm run dev
+```

@@ -39,13 +39,19 @@ export default function UpdatePatient() {
     setMessage("");
 
     try {
-      const { bmi, ...dataToSend } = formData;
+      const dataToSend = { ...formData };
+      delete dataToSend.bmi;
       const res = await updatePatientRecord(dataToSend);
 
       setMessage(res.message || "Patient updated successfully!");
       setFormData({ pid: "" });
     } catch (e) {
-      setMessage(e.response?.data?.detail || "Error updating patient record!");
+      const detail = e.response?.data?.detail;
+      setMessage(
+        typeof detail === "string"
+          ? detail
+          : "Error updating patient record!",
+      );
     } finally {
       setLoading(false);
     }
@@ -72,13 +78,14 @@ export default function UpdatePatient() {
               </div>
             </div>
 
-            <div className="space-y-6">
+            <form onSubmit={handleSubmit} className="space-y-6">
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                <label htmlFor="update-patient-id" className="block text-sm font-semibold text-gray-700 mb-2">
                   Patient ID *
                 </label>
                 <input
                   type="text"
+                  id="update-patient-id"
                   value={formData.pid || ""}
                   onChange={(e) =>
                     setFormData({ ...formData, pid: e.target.value })
@@ -92,11 +99,12 @@ export default function UpdatePatient() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {fields.map(({ key, label, type, step, options }) => (
                   <div key={key}>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    <label htmlFor={`update-${key}`} className="block text-sm font-semibold text-gray-700 mb-2">
                       {label}
                     </label>
                     {type === "select" ? (
                       <select
+                        id={`update-${key}`}
                         value={formData[key] || ""}
                         onChange={(e) => handleFieldChange(key, e.target.value)}
                         className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
@@ -110,6 +118,7 @@ export default function UpdatePatient() {
                       </select>
                     ) : (
                       <input
+                        id={`update-${key}`}
                         type={type}
                         step={step}
                         value={formData[key] || ""}
@@ -118,7 +127,7 @@ export default function UpdatePatient() {
                         }}
                         className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
                         placeholder={
-                          label != "BMI"
+                          label !== "BMI"
                             ? `Enter ${label.toLowerCase()}`
                             : "Calculated BMI value..."
                         }
@@ -140,7 +149,7 @@ export default function UpdatePatient() {
 
               <div className="flex gap-4 pt-6 border-t border-gray-200">
                 <button
-                  onClick={handleSubmit}
+                  type="submit"
                   disabled={loading}
                   className="flex-1 px-6 py-3 bg-purple-500 text-white font-semibold rounded-lg hover:bg-purple-600 active:bg-purple-700 disabled:opacity-50 flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
@@ -157,7 +166,7 @@ export default function UpdatePatient() {
                   )}
                 </button>
               </div>
-            </div>
+              </form>
 
             {message && (
               <div

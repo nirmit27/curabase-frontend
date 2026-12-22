@@ -1,14 +1,22 @@
 import React, { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, Home, FileText, Plus, Edit3, LogOut } from "lucide-react";
-import { getStoredAuth, logoutUser } from "../services/auth";
+import {
+  Menu,
+  X,
+  Home,
+  FileText,
+  Plus,
+  Edit3,
+  LogOut,
+  Users,
+} from "lucide-react";
+import { useAuth } from "../services/useAuth";
 
 export default function Sidebar() {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const auth = getStoredAuth();
-  const currentUser = auth?.user;
+  const { user: currentUser, logout } = useAuth();
 
   const navigationItems = useMemo(() => {
     const items = [];
@@ -34,20 +42,33 @@ export default function Sidebar() {
       items.push({ path: "/update", label: "Edit Record", icon: Edit3 });
     }
 
+    if (currentUser?.permissions?.includes("manage_users")) {
+      items.push({ path: "/admin", label: "Administration", icon: Users });
+    }
+
     return items;
-  }, [currentUser?.role]);
+  }, [currentUser?.role, currentUser?.permissions]);
 
   const isActive = (path) => location.pathname === path;
 
-  const handleLogout = () => {
-    logoutUser();
-    navigate("/login", { replace: true });
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (error) {
+      if (error?.response?.status !== 401) {
+        console.error("Could not complete server logout.", error);
+      }
+    } finally {
+      navigate("/login", { replace: true });
+    }
   };
 
   return (
     <>
       <button
         onClick={() => setIsOpen(!isOpen)}
+        aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
+        aria-expanded={isOpen}
         className={`lg:hidden fixed top-4 z-50 p-2 rounded-md text-white cursor-pointer transition-all duration-300 ${
           isOpen
             ? "left-48 bg-slate-700 hover:bg-slate-800"
@@ -70,7 +91,7 @@ export default function Sidebar() {
         }`}
       >
         <div className="p-6 border-gray-200">
-          <h1 className="text-2xl font-bold">PMS</h1>
+          <h1 className="text-2xl font-bold">Curabase</h1>
           <p className="text-gray-600 text-xs mt-1">Patient Management</p>
           {currentUser ? (
             <div className="mt-3 rounded-lg bg-slate-100 px-3 py-2 text-sm">
@@ -100,7 +121,7 @@ export default function Sidebar() {
                     : "text-gray-700 hover:bg-gray-100"
                 }`}
               >
-                <Icon size={20} />
+                {React.createElement(Icon, { size: 20 })}
                 <span>{label}</span>
               </Link>
             ))}
@@ -124,7 +145,7 @@ export default function Sidebar() {
                       : "text-gray-700 hover:bg-gray-100"
                   }`}
                 >
-                  <Icon size={20} />
+                  {React.createElement(Icon, { size: 20 })}
                   <span>{label}</span>
                 </Link>
               ))}
@@ -141,7 +162,7 @@ export default function Sidebar() {
             Logout
           </button>
           <p className="mt-3 text-gray-600 text-xs text-center">
-            © 2026 Patient Management System
+            © 2026 Curabase
           </p>
         </div>
       </aside>

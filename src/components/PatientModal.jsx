@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { X, Mail, Copy, Ruler, MapPin, Weight, Calendar } from "lucide-react";
 
-import { getStoredAuth } from "../services/auth";
+import { useAuth } from "../services/useAuth";
 
 export default function PatientModal({
   patient,
@@ -12,8 +12,8 @@ export default function PatientModal({
   const [discharging, setDischarging] = useState(false);
 
   // Only admin and doctor roles can discharge patients
-  const auth = getStoredAuth();
-  const canDischarge = ["admin", "doctor"].includes(auth?.user?.role);
+  const { user } = useAuth();
+  const canDischarge = ["admin", "doctor"].includes(user?.role);
 
   if (!isOpen || !patient) return null;
 
@@ -72,17 +72,24 @@ export default function PatientModal({
   return (
     <>
       {/* Backdrop */}
-      <div
+      <button
+        type="button"
+        aria-label="Close patient details"
         className="fixed inset-0 bg-slate-50 bg-opacity-50 z-40 transition-opacity"
         onClick={onClose}
       />
 
       {/* Modal */}
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div className="bg-white rounded-lg shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="patient-dialog-title"
+          className="bg-white rounded-lg shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col"
+        >
           {/* Header */}
           <div className="shrink-0 bg-linear-to-r from-blue-600 to-blue-500 px-6 py-4 text-white flex items-center justify-between">
-            <h2 className="text-xl font-bold">Patient Details</h2>
+            <h2 id="patient-dialog-title" className="text-xl font-bold">Patient Details</h2>
             <button
               onClick={onClose}
               className="p-1 hover:bg-blue-400 rounded-lg transition-colors cursor-pointer"
@@ -118,6 +125,7 @@ export default function PatientModal({
                       </p>
                       <button
                         onClick={() => copyToClipboard(patient.pid)}
+                        aria-label="Copy patient ID"
                         className="p-1 hover:bg-gray-200 rounded transition-colors cursor-pointer"
                         title="Copy to clipboard"
                       >

@@ -5,22 +5,26 @@ import {
   FileText,
   Activity,
   CheckCircle,
-  Search,
   Clock,
-  AlertCircle,
 } from "lucide-react";
 
 import Header from "../components/Header";
 import PatientModal from "../components/PatientModal";
 import {
-  fetchAllRecords,
-  fetchRecentAdmissionsCount,
+  fetchDashboardSummary,
+  fetchReadiness,
   fetchRecentActivities,
   fetchRecordById,
   dischargePatient,
 } from "../services/api";
+import { Link } from "react-router-dom";
+import { useAuth } from "../services/useAuth";
 
 export default function Home() {
+  const { user } = useAuth();
+  const [serviceReady, setServiceReady] = useState(null);
+  const [dashboardError, setDashboardError] = useState("");
+  const [activityError, setActivityError] = useState("");
   const [stats, setStats] = useState({
     totalPatients: 0,
     recentAdmissions: 0,
@@ -36,21 +40,25 @@ export default function Home() {
   useEffect(() => {
     const fetchData = async () => {
       setStats((prev) => ({ ...prev, loading: true }));
+      setDashboardError("");
       try {
-        const patients = await fetchAllRecords();
-        const recentAdmissionsCount = await fetchRecentAdmissionsCount();
-
-        const recent = patients.slice(-5).reverse();
+        const [summary, readiness] = await Promise.all([
+          fetchDashboardSummary(),
+          fetchReadiness(),
+        ]);
         setStats((prev) => ({
           ...prev,
-          totalPatients: patients.length,
-          recentAdmissions: recentAdmissionsCount,
-          recentPatients: recent,
+          totalPatients: summary.total,
+          recentAdmissions: summary.recent_admissions,
+          recentPatients: summary.recent_patients,
           loading: false,
         }));
+        setServiceReady(readiness.status === "ready");
       } catch (error) {
         console.error("Error fetching dashboard data:", error);
         setStats((prev) => ({ ...prev, loading: false }));
+        setServiceReady(false);
+        setDashboardError("Unable to load dashboard data.");
       }
     };
     fetchData();
@@ -62,13 +70,15 @@ export default function Home() {
       try {
         const data = await fetchRecentActivities(10);
         setActivities(data);
+        setActivityError("");
       } catch (error) {
         console.error("Error fetching activities:", error);
+        setActivityError("Unable to load recent activity.");
       }
     };
 
     fetchActivities();
-    const interval = setInterval(fetchActivities, 5000);
+    const interval = setInterval(fetchActivities, 30000);
     return () => clearInterval(interval);
   }, []);
 
@@ -88,14 +98,12 @@ export default function Home() {
     try {
       await dischargePatient(pid);
       // Refresh dashboard data after discharge
-      const patients = await fetchAllRecords();
-      const recentAdmissionsCount = await fetchRecentAdmissionsCount();
-      const recent = patients.slice(-5).reverse();
+      const summary = await fetchDashboardSummary();
 
       setStats({
-        totalPatients: patients.length,
-        recentAdmissions: recentAdmissionsCount,
-        recentPatients: recent,
+        totalPatients: summary.total,
+        recentAdmissions: summary.recent_admissions,
+        recentPatients: summary.recent_patients,
         loading: false,
       });
 
@@ -150,6 +158,11 @@ export default function Home() {
       <div className="flex-1 p-6">
         <div className="max-w-7xl mx-auto space-y-4">
           {/* Primary KPI */}
+          {dashboardError && (
+            <p role="alert" className="text-sm text-red-600">
+              {dashboardError}
+            </p>
+          )}
           <div className="bg-white rounded-lg shadow-lg overflow-hidden">
             <div className="bg-linear-to-r from-blue-600 to-blue-500 px-8 py-4 text-white flex items-center justify-between">
               <div>
@@ -196,10 +209,14 @@ export default function Home() {
                 <div>
                   <p className="text-gray-600 text-sm font-medium">Status</p>
                   <p className="text-3xl font-bold text-green-600 mt-2">
-                    Optimal
+                    {serviceReady === null
+                      ? "Checking"
+                      : serviceReady
+                        ? "Ready"
+                        : "Unavailable"}
                   </p>
                   <p className="text-xs text-gray-500 mt-2">
-                    All systems online
+                    Database readiness
                   </p>
                 </div>
                 <div className="p-3 bg-green-50 rounded-lg">
@@ -216,8 +233,8 @@ export default function Home() {
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {/* View Records */}
-              <a
-                href="/#/records"
+              <Link
+                to="/records"
                 className="bg-white rounded-lg shadow hover:shadow-md transition-all p-4 border-l-4 border-blue-500 hover:bg-blue-50 group cursor-pointer"
               >
                 <div className="flex items-center gap-3">
@@ -231,43 +248,47 @@ export default function Home() {
                     <p className="text-xs text-gray-500">Find records</p>
                   </div>
                 </div>
-              </a>
+              </Link>
 
               {/* Add Patient */}
-              <a
-                href="/#/add"
-                className="bg-white rounded-lg shadow hover:shadow-md transition-all p-4 border-l-4 border-blue-500 hover:bg-blue-50 group cursor-pointer"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-blue-50 rounded-lg group-hover:bg-blue-100">
-                    <Plus size={20} className="text-blue-600" />
+              {["admin", "doctor"].includes(user?.role) && (
+                <Link
+                  to="/add"
+                  className="bg-white rounded-lg shadow hover:shadow-md transition-all p-4 border-l-4 border-blue-500 hover:bg-blue-50 group cursor-pointer"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-blue-50 rounded-lg group-hover:bg-blue-100">
+                      <Plus size={20} className="text-blue-600" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-gray-800">
+                        Admit patient
+                      </p>
+                      <p className="text-xs text-gray-500">New record</p>
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-gray-800">
-                      Admit patient
-                    </p>
-                    <p className="text-xs text-gray-500">New record</p>
-                  </div>
-                </div>
-              </a>
+                </Link>
+              )}
 
               {/* Edit Record */}
-              <a
-                href="/#/update"
-                className="bg-white rounded-lg shadow hover:shadow-md transition-all p-4 border-l-4 border-blue-500 hover:bg-blue-50 group cursor-pointer"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-blue-50 rounded-lg group-hover:bg-blue-100">
-                    <Edit3 size={20} className="text-blue-600" />
+              {["admin", "doctor", "staff"].includes(user?.role) && (
+                <Link
+                  to="/update"
+                  className="bg-white rounded-lg shadow hover:shadow-md transition-all p-4 border-l-4 border-blue-500 hover:bg-blue-50 group cursor-pointer"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-blue-50 rounded-lg group-hover:bg-blue-100">
+                      <Edit3 size={20} className="text-blue-600" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-gray-800">
+                        Edit record
+                      </p>
+                      <p className="text-xs text-gray-500">Update info</p>
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-gray-800">
-                      Edit record
-                    </p>
-                    <p className="text-xs text-gray-500">Update info</p>
-                  </div>
-                </div>
-              </a>
+                </Link>
+              )}
             </div>
           </div>
 
@@ -307,9 +328,9 @@ export default function Home() {
                 </thead>
                 <tbody>
                   {stats.recentPatients.length > 0 ? (
-                    stats.recentPatients.map((patient, idx) => (
+                    stats.recentPatients.map((patient) => (
                       <tr
-                        key={idx}
+                        key={patient.pid}
                         className="border-b border-gray-200 hover:bg-gray-50 transition-colors group"
                       >
                         <td className="px-6 py-3 text-sm font-medium text-gray-800">
@@ -370,7 +391,11 @@ export default function Home() {
               </h3>
             </div>
             <div className="divide-y divide-gray-200">
-              {activities.length > 0 ? (
+              {activityError ? (
+                <p role="alert" className="px-6 py-6 text-center text-red-600 text-sm">
+                  {activityError}
+                </p>
+              ) : activities.length > 0 ? (
                 activities.map((activity, idx) => {
                   const {
                     icon: Icon,
@@ -379,7 +404,7 @@ export default function Home() {
                   } = getActivityIcon(activity.action_type);
                   return (
                     <div
-                      key={idx}
+                      key={`${activity.timestamp}-${activity.action_type}-${activity.patient_id || idx}`}
                       className="px-6 py-4 flex items-start gap-4 hover:bg-gray-50 transition-colors"
                     >
                       <div className={`p-2 ${bg} rounded-lg shrink-0`}>

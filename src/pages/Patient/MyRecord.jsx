@@ -4,7 +4,7 @@ import { FileText, UserCircle } from "lucide-react";
 import Header from "../../components/Header";
 
 import { fetchMyRecord } from "../../services/api";
-import { getStoredAuth } from "../../services/auth";
+import { useAuth } from "../../services/useAuth";
 
 import { formatDate, getBMIColor } from "../../utils/helpers";
 
@@ -12,7 +12,7 @@ export default function MyRecord() {
   const [record, setRecord] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const auth = getStoredAuth();
+  const { user } = useAuth();
 
   useEffect(() => {
     const loadRecord = async () => {
@@ -27,8 +27,11 @@ export default function MyRecord() {
         } else if (status === 403) {
           setError("You are not allowed to view this record.");
         } else {
+          const detail = err?.response?.data?.detail;
           setError(
-            err?.response?.data?.detail || "Unable to load your record.",
+            typeof detail === "string"
+              ? detail
+              : "Unable to load your record.",
           );
         }
       } finally {
@@ -36,13 +39,13 @@ export default function MyRecord() {
       }
     };
 
-    if (auth?.user?.email) {
+    if (user?.email) {
       loadRecord();
     } else {
       setLoading(false);
       setError("Your account details are missing.");
     }
-  }, [auth?.user?.email]);
+  }, [user?.email]);
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
@@ -57,7 +60,7 @@ export default function MyRecord() {
               </div>
               <div>
                 <h2 className="text-xl font-semibold text-slate-800">
-                  Welcome back, {auth?.user?.username || "Patient"}
+                  Welcome back, {user?.username || "Patient"}
                 </h2>
                 <p className="text-sm text-slate-500">
                   You can view only your own patient record here.

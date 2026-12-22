@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { getRoleHomePath, loginUser } from "../../services/auth";
+import { getRoleHomePath } from "../../services/auth";
+import { useAuth } from "../../services/useAuth";
 
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { login } = useAuth();
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -20,14 +22,27 @@ export default function Login() {
     setIsSubmitting(true);
 
     try {
-      const auth = await loginUser(form);
+      const user = await login(form);
       const redirectTo =
-        location.state?.from?.pathname || getRoleHomePath(auth?.user?.role);
+        (user.must_change_password && "/change-password") ||
+        location.state?.from?.pathname ||
+        getRoleHomePath(user.role);
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      setError(
-        err?.response?.data?.detail || "Unable to sign in. Please try again.",
-      );
+      const status = err?.response?.status;
+      const apiMessage = err?.response?.data?.detail;
+
+      if (err.message === "Network Error" || !err.response) {
+        setError("Unable to sign in. Please try again.");
+      } else if (status && status >= 500) {
+        setError("Unable to sign in. Please try again.");
+      } else {
+        setError(
+          typeof apiMessage === "string"
+            ? apiMessage
+            : "Invalid email or password.",
+        );
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -45,11 +60,12 @@ export default function Login() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700">
+            <label htmlFor="login-email" className="mb-2 block text-sm font-medium text-slate-700">
               Email
             </label>
             <input
               name="email"
+              id="login-email"
               type="email"
               value={form.email}
               onChange={handleChange}
@@ -60,11 +76,12 @@ export default function Login() {
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700">
+            <label htmlFor="login-password" className="mb-2 block text-sm font-medium text-slate-700">
               Password
             </label>
             <input
               name="password"
+              id="login-password"
               type="password"
               value={form.password}
               onChange={handleChange}

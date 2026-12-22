@@ -4,7 +4,7 @@ export default function Footer() {
   return (
     <footer className="bg-white border-t mt-8">
       <div className="container mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between text-gray-500 text-sm">
-        <span>&copy; {new Date().getFullYear()} Patient Management System</span>
+        <span>&copy; {new Date().getFullYear()} Curabase</span>
         <a
           href="https://github.com/nirmit27/pms-backend"
           target="__blank"

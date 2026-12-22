@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 
 import {
-  fetchAllRecords,
+  fetchRecordsPage,
   fetchRecordById,
   fetchRecordsByName,
   fetchRecordsByNameFuzzy,
@@ -36,6 +36,11 @@ export default function Records() {
   const [pid, setPid] = useState("");
   const [name, setName] = useState("");
   const [patients, setPatients] = useState([]);
+  const [totalRecords, setTotalRecords] = useState(0);
+  const [loadError, setLoadError] = useState("");
+  const [suggestionsError, setSuggestionsError] = useState("");
+  const [searchError, setSearchError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
 
   // Fuzzy search suggestions
   const [suggestions, setSuggestions] = useState([]);
@@ -46,20 +51,32 @@ export default function Records() {
   const ITEMS_PER_PAGE = 3;
 
   // Compute pagination
-  const totalPages = Math.ceil(patients.length / ITEMS_PER_PAGE);
+  const totalPages = Math.ceil(totalRecords / ITEMS_PER_PAGE);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-  const endIndex = startIndex + ITEMS_PER_PAGE;
-  const paginatedPatients = patients.slice(startIndex, endIndex);
+  const endIndex = Math.min(startIndex + ITEMS_PER_PAGE, totalRecords);
+  const paginatedPatients = patients;
 
-  // Fetch all records
+  // Load only the requested page.
   useEffect(() => {
     setLoading(true);
-
-    fetchAllRecords()
-      .then(setPatients)
-      .catch((err) => console.error(err))
-      .finally(() => setLoading(false));
-  }, []);
+    setLoadError("");
+    let active = true;
+    fetchRecordsPage(ITEMS_PER_PAGE, startIndex)
+      .then((page) => {
+        if (!active) return;
+        setPatients(page.items);
+        setTotalRecords(page.total);
+      })
+      .catch(() => {
+        if (active) setLoadError("Unable to load patient records.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [currentPage, refreshKey, startIndex]);
 
   // Fetch record by ID
   const fetchPatient = async () => {
@@ -72,7 +89,10 @@ export default function Records() {
       setResult(data);
     } catch (err) {
       setResult({
-        error: err.response?.data?.detail || "Error fetching data.",
+        error:
+          typeof err.response?.data?.detail === "string"
+            ? err.response.data.detail
+            : "Error fetching data.",
       });
     } finally {
       setLoadingID(false);
@@ -84,30 +104,26 @@ export default function Records() {
     if (!name.trim()) return;
     setLoadingName(true);
     setSearched(true);
+    setSearchError("");
 
     try {
       const data = await fetchRecordsByName(name);
       setResults(data);
-    } catch {
+    } catch (error) {
       setResults([]);
+      const detail = error.response?.data?.detail;
+      setSearchError(
+        typeof detail === "string" ? detail : "Unable to search patient records.",
+      );
     } finally {
       setLoadingName(false);
     }
   };
 
   // NOTE: Refresh - for fetching latest records
-  const handleRefresh = async () => {
-    setLoading(true);
-    try {
-      const data = await fetchAllRecords();
-
-      setPatients(data);
-      setCurrentPage(1); // NOTE: Reset pagination - back to 1st page
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
+  const handleRefresh = () => {
+    setCurrentPage(1);
+    setRefreshKey((current) => current + 1);
   };
 
   // Pagination handlers
@@ -116,7 +132,7 @@ export default function Records() {
   };
 
   const handleNextPage = () => {
-    setCurrentPage((prev) => Math.min(prev + 1, totalPages));
+    setCurrentPage((prev) => Math.min(prev + 1, Math.max(totalPages, 1)));
   };
 
   const handlePageClick = (page) => {
@@ -124,20 +140,35 @@ export default function Records() {
   };
 
   // Handle name input change with fuzzy search suggestions
-  const handleNameChange = async (e) => {
-    const value = e.target.value;
-    setName(value);
+  const handleNameChange = (e) => setName(e.target.value);
 
-    if (value.trim().length > 0) {
-      // NOTE: Fetch fuzzy search suggestions
-      const suggestions = await fetchRecordsByNameFuzzy(value);
-      setSuggestions(suggestions.slice(0, 5)); // Limit to 5 suggestions
-      setShowSuggestions(true);
-    } else {
+  useEffect(() => {
+    if (!name.trim()) {
       setSuggestions([]);
       setShowSuggestions(false);
+      setSuggestionsError("");
+      return undefined;
     }
-  };
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      setSuggestionsError("");
+      fetchRecordsByNameFuzzy(name, controller.signal)
+        .then((matches) => {
+          setSuggestions(matches.slice(0, 5));
+          setShowSuggestions(true);
+        })
+        .catch((error) => {
+          if (error.name !== "CanceledError" && error.name !== "AbortError") {
+            setSuggestionsError("Unable to load search suggestions.");
+          }
+        });
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [name]);
 
   // Handle suggestion selection
   const handleSelectSuggestion = (patientName) => {
@@ -145,14 +176,21 @@ export default function Records() {
     setShowSuggestions(false);
 
     // NOTE: Auto-trigger search
-    setTimeout(() => {
-      setLoadingName(true);
-      setSearched(true);
-      fetchRecordsByName(patientName)
-        .then(setResults)
-        .catch(() => setResults([]))
-        .finally(() => setLoadingName(false));
-    }, 0);
+    setLoadingName(true);
+    setSearched(true);
+    setSearchError("");
+    fetchRecordsByName(patientName)
+      .then(setResults)
+      .catch((error) => {
+        setResults([]);
+        const detail = error.response?.data?.detail;
+        setSearchError(
+          typeof detail === "string"
+            ? detail
+            : "Unable to search patient records.",
+        );
+      })
+      .finally(() => setLoadingName(false));
   };
 
   return (
@@ -358,6 +396,11 @@ export default function Records() {
                       ))}
                     </div>
                   )}
+                  {suggestionsError && (
+                    <p role="alert" className="mt-2 text-sm text-red-600">
+                      {suggestionsError}
+                    </p>
+                  )}
                 </div>
 
                 {searched && (
@@ -366,6 +409,10 @@ export default function Records() {
                       <div className="flex justify-center items-center py-8">
                         <Loader className="w-6 h-6 animate-spin text-green-600" />
                       </div>
+                    ) : searchError ? (
+                      <p role="alert" className="py-6 text-center text-red-600">
+                        {searchError}
+                      </p>
                     ) : (
                       <div className="space-y-3">
                         {results.length > 0 ? (
@@ -422,7 +469,7 @@ export default function Records() {
                 <div>
                   <h2 className="font-semibold text-gray-800">All Patients</h2>
                   <p className="text-sm text-gray-500">
-                    {patients.length} total records
+                    {totalRecords} total records
                   </p>
                 </div>
               </div>
@@ -483,7 +530,7 @@ export default function Records() {
 
                   <button
                     onClick={handleNextPage}
-                    disabled={currentPage === totalPages}
+                    disabled={currentPage >= totalPages || totalPages === 0}
                     className="p-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
                     title="Next page"
                   >
@@ -495,6 +542,10 @@ export default function Records() {
             {loading ? (
               <div className="flex justify-center items-center py-12">
                 <Loader2 className="w-8 h-8 animate-spin text-purple-600" />
+              </div>
+            ) : loadError ? (
+              <div role="alert" className="py-8 text-center text-red-600">
+                {loadError}
               </div>
             ) : (
               <>

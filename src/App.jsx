@@ -7,7 +7,8 @@ import {
   Navigate,
 } from "react-router-dom";
 
-import { getStoredAuth } from "./services/auth";
+import { AuthProvider } from "./services/AuthContext";
+import { useAuth } from "./services/useAuth";
 
 // Components
 import Sidebar from "./components/Sidebar";
@@ -24,11 +25,13 @@ import Login from "./pages/Auth/Login";
 import Signup from "./pages/Auth/Signup";
 
 import Unauthorized from "./pages/Unauthorized";
+import Admin from "./pages/Admin";
+import ChangePassword from "./pages/Auth/ChangePassword";
 
 function RoleRedirectHome() {
-  const auth = getStoredAuth();
+  const { user } = useAuth();
 
-  if (auth?.user?.role === "patient") {
+  if (user?.role === "patient") {
     return <Navigate to="/my-record" replace />;
   }
 
@@ -37,9 +40,12 @@ function RoleRedirectHome() {
 
 function AppShell() {
   const location = useLocation();
-  const hideSidebar = ["/login", "/signup", "/unauthorized"].includes(
-    location.pathname,
-  );
+  const hideSidebar = [
+    "/login",
+    "/signup",
+    "/unauthorized",
+    "/change-password",
+  ].includes(location.pathname);
 
   return (
     <div className="min-h-screen flex bg-gray-50">
@@ -49,6 +55,22 @@ function AppShell() {
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/unauthorized" element={<Unauthorized />} />
+          <Route
+            path="/change-password"
+            element={
+              <ProtectedRoute>
+                <ChangePassword />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute allowedPermissions={["manage_users"]}>
+                <Admin />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/"
             element={
@@ -99,7 +121,9 @@ function AppShell() {
 export default function App() {
   return (
     <Router>
-      <AppShell />
+      <AuthProvider>
+        <AppShell />
+      </AuthProvider>
     </Router>
   );
 }

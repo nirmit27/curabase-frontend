@@ -42,7 +42,12 @@ export default function AddPatient() {
       setMessage(res.message);
       setFormData({});
     } catch (e) {
-      setMessage(e.response?.data?.detail || "Error adding patient record!");
+      const detail = e.response?.data?.detail;
+      setMessage(
+        typeof detail === "string"
+          ? detail
+          : "Error adding patient record!",
+      );
     } finally {
       setLoading(false);
     }
@@ -69,13 +74,14 @@ export default function AddPatient() {
               </div>
             </div>
 
-            <div className="space-y-6">
+            <form onSubmit={handleSubmit} className="space-y-6">
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                <label htmlFor="patient-name" className="block text-sm font-semibold text-gray-700 mb-2">
                   Full Name *
                 </label>
                 <input
                   type="text"
+                  id="patient-name"
                   value={formData.name || ""}
                   onChange={(e) =>
                     setFormData({ ...formData, name: e.target.value })
@@ -86,14 +92,32 @@ export default function AddPatient() {
                 />
               </div>
 
+              <div>
+                <label htmlFor="patient-email" className="block text-sm font-semibold text-gray-700 mb-2">
+                  Patient account email
+                </label>
+                <input
+                  type="email"
+                  id="patient-email"
+                  value={formData.email || ""}
+                  onChange={(e) =>
+                    setFormData({ ...formData, email: e.target.value })
+                  }
+                  autoComplete="email"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-500 focus:border-transparent transition-all"
+                  placeholder="Optional; links a registered account"
+                />
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {fields.map(({ key, label, type, step, options }) => (
                   <div key={key}>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    <label htmlFor={`patient-${key}`} className="block text-sm font-semibold text-gray-700 mb-2">
                       {label} *
                     </label>
                     {type === "select" ? (
                       <select
+                        id={`patient-${key}`}
                         value={formData[key] || ""}
                         onChange={(e) => handleFieldChange(key, e.target.value)}
                         className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-500 focus:border-transparent transition-all"
@@ -108,13 +132,14 @@ export default function AddPatient() {
                       </select>
                     ) : (
                       <input
+                        id={`patient-${key}`}
                         type={type}
                         step={step}
                         value={formData[key] || ""}
                         onChange={(e) => handleFieldChange(key, e.target.value)}
                         className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-500 focus:border-transparent transition-all"
                         placeholder={
-                          label != "BMI"
+                          label !== "BMI"
                             ? `Enter ${label.toLowerCase()}`
                             : "Calculated BMI value..."
                         }
@@ -136,7 +161,7 @@ export default function AddPatient() {
 
               <div className="flex gap-4 pt-6 border-t border-gray-200">
                 <button
-                  onClick={handleSubmit}
+                  type="submit"
                   disabled={loading}
                   className="flex-1 px-6 py-3 bg-slate-500 text-white font-semibold rounded-lg hover:bg-slate-600 active:bg-slate-700 disabled:opacity-50 flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
@@ -153,7 +178,7 @@ export default function AddPatient() {
                   )}
                 </button>
               </div>
-            </div>
+              </form>
 
             {message && (
               <div

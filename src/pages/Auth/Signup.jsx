@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { registerUser } from "../../services/auth";
+import { useAuth } from "../../services/useAuth";
 
 export default function Signup() {
   const navigate = useNavigate();
+  const { register } = useAuth();
   // NOTE: Self-registration is restricted to the patient role for security.
   // Admin, doctor, and staff accounts must be created by an admin.
   const [form, setForm] = useState({
@@ -27,14 +28,16 @@ export default function Signup() {
     setIsSubmitting(true);
 
     try {
-      const auth = await registerUser(form);
-      const role = auth?.user?.role || form.role;
+      const user = await register(form);
+      const role = user.role || form.role;
       const redirectTo = role === "patient" ? "/my-record" : "/";
       navigate(redirectTo, { replace: true });
     } catch (err) {
+      const detail = err?.response?.data?.detail;
       setError(
-        err?.response?.data?.detail ||
-          "Unable to create your account right now.",
+        typeof detail === "string"
+          ? detail
+          : "Unable to create your account right now.",
       );
     } finally {
       setIsSubmitting(false);
@@ -53,11 +56,12 @@ export default function Signup() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700">
+            <label htmlFor="signup-username" className="mb-2 block text-sm font-medium text-slate-700">
               Username
             </label>
             <input
               name="username"
+              id="signup-username"
               type="text"
               value={form.username}
               onChange={handleChange}
@@ -67,11 +71,12 @@ export default function Signup() {
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700">
+            <label htmlFor="signup-email" className="mb-2 block text-sm font-medium text-slate-700">
               Email
             </label>
             <input
               name="email"
+              id="signup-email"
               type="email"
               value={form.email}
               onChange={handleChange}
@@ -81,15 +86,18 @@ export default function Signup() {
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700">
+            <label htmlFor="signup-password" className="mb-2 block text-sm font-medium text-slate-700">
               Password
             </label>
             <input
               name="password"
+              id="signup-password"
               type="password"
               value={form.password}
               onChange={handleChange}
               required
+              minLength={12}
+              autoComplete="new-password"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-blue-500"
             />
           </div>
